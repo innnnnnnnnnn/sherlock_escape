@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>福爾摩斯：程序隨機密室脫逃 2.0</title>
+  <!-- Beautiful Google Fonts for Victorian styling -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Special+Elite&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Background Music/Sound Controls -->
+  <div class="audio-control-bar">
+    <button id="btn-music" title="播放/暫停背景音樂">🎵 音樂：關</button>
+    <button id="btn-mute" title="靜音全部音效">🔊 音效：開</button>
+    <button id="btn-hint" title="獲取當前線索提示">💡 偵探提示</button>
+  </div>
+
+  <!-- Game Lobby / Start Screen -->
+  <div id="lobby-screen" class="screen active">
+    <div class="lobby-card">
+      <div class="candle-container">
+        <div class="candle">
+          <div class="flame"></div>
+        </div>
+      </div>
+      <h1 class="game-title">SHERLOCK HOLMES</h1>
+      <h2 class="game-subtitle">福爾摩斯：無盡密室脫逃</h2>
+      <p class="game-intro-text">
+        倫敦的迷霧籠罩著街道，泰晤士河畔的煤氣燈在夜色中搖曳。<br>
+        作為夏洛克·福爾摩斯，你被捲入了一場精心設計的密室考驗。<br>
+        每個房間的物品、線索、密碼鎖都是隨機且連鎖產生的。<br>
+        只有發揮最敏銳的觀察力與邏輯推理，你才能解開重重機關，成功逃脫！
+      </p>
+      <button id="btn-start" class="btn-primary">進入貝克街 221B 🔍</button>
+    </div>
+  </div>
+
+  <!-- Main Game Screen -->
+  <div id="game-screen" class="screen">
+    <header class="game-header">
+      <div class="header-left">
+        <h1 class="room-title">讀取中...</h1>
+      </div>
+      <div class="header-right">
+        <div class="stat-badge">案件進度：第 <span id="stat-level">1</span> 關</div>
+        <div class="stat-badge">偵破用時：<span id="stat-time">00:00</span></div>
+      </div>
+    </header>
+
+    <div class="game-container">
+      <!-- Left Column: Narrative Typewriter & Interaction Area -->
+      <main class="interaction-area">
+        <div class="paper-block narrative-box">
+          <div id="narrative-text" class="typewriter-text">
+            正在調查現場，請稍候...
+          </div>
+        </div>
+
+        <h3 class="section-title">🔍 房間內可疑的物件</h3>
+        <div id="objects-grid" class="objects-grid">
+          <!-- Dynamically populated room objects -->
+        </div>
+
+        <!-- The Exit Door Section -->
+        <div id="door-zone" class="door-card">
+          <div class="door-icon">🚪</div>
+          <div class="door-info">
+            <h4 id="door-name">厚重的木門</h4>
+            <p id="door-desc">一道被銅鎖牢牢鎖住的門，這是通往下個案件的唯一出口。</p>
+          </div>
+          <button id="btn-inspect-door" class="btn-accent">嘗試解鎖大門 🔑</button>
+        </div>
+      </main>
+
+      <!-- Right Column: Inventory & Journal -->
+      <aside class="sidebar-area">
+        <div class="paper-block inventory-box">
+          <h3 class="sidebar-title">🎒 偵探道具欄</h3>
+          <div id="inventory-grid" class="inventory-grid">
+            <div class="empty-inventory">目前道具欄空無一物，請在房間中搜查。</div>
+          </div>
+          <div id="inventory-actions" class="inventory-actions hidden">
+            <span class="selected-item-label">選取道具：<strong id="selected-item-name">無</strong></span>
+            <div class="action-buttons">
+              <button id="btn-item-inspect" class="btn-small">🔍 詳細檢視</button>
+              <button id="btn-item-deselect" class="btn-small btn-secondary">取消選取</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-block journal-box">
+          <h3 class="sidebar-title">📓 偵探線索筆記</h3>
+          <div id="journal-logs" class="journal-logs">
+            <p class="journal-placeholder">你所發現的重要線索和日記內容將會記錄於此，方便隨時翻閱推理...</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Victory Overlay -->
+  <div id="victory-screen" class="screen">
+    <div class="victory-card">
+      <div class="victory-icon">🎉</div>
+      <h1 class="victory-title">案件偵破，順利脫逃！</h1>
+      <p class="victory-text">
+        不愧是倫敦最偉大的偵探！你成功解開了這個房間所有的機關。<br>
+        然而，莫里亞蒂教授的爪牙似乎又在另一個地方設下了陷阱...
+      </p>
+      <div class="victory-stats">
+        <p>通關關卡：第 <span id="victory-level">1</span> 關</p>
+        <p>消耗時間：<span id="victory-time">00:00</span></p>
+      </div>
+      <button id="btn-next-level" class="btn-primary">追查下一個案件 ➔</button>
+    </div>
+  </div>
+
+  <!-- Modal: Item Inspector (Magnifying Glass View) -->
+  <div id="inspector-modal" class="modal">
+    <div class="modal-content paper-block magnifying-container">
+      <span class="close-btn" id="close-inspector">&times;</span>
+      <h2 class="modal-title">🔍 偵探放大鏡近觀</h2>
+      <div class="magnifying-lens">
+        <div class="lens-glass">
+          <div id="inspected-item-content" class="lens-content">
+            這裡刻有一些極其細小的字元...
+          </div>
+        </div>
+      </div>
+      <p class="inspector-subtext">移動視線以仔細觀察物品的細節紋理與刻印。</p>
+    </div>
+  </div>
+
+  <!-- Modal: Door Combination Lock -->
+  <div id="lock-modal" class="modal">
+    <div class="modal-content paper-block lock-container">
+      <span class="close-btn" id="close-lock">&times;</span>
+      <h2 class="modal-title">🔑 密碼鎖盤</h2>
+      <p id="lock-instruction">請輸入正確的憑證以解鎖大門：</p>
+
+      <!-- Input variations based on puzzle type -->
+      <!-- 1. Cipher Word Input -->
+      <div id="lock-input-cipher" class="lock-input-section hidden">
+        <input type="text" id="cipher-input" placeholder="請輸入解密後的英文單字" maxlength="20" autofocus>
+        <p class="help-text">提示：請使用大寫英文字母</p>
+      </div>
+
+      <!-- 2. Math Numeric Dial -->
+      <div id="lock-input-math" class="lock-input-section hidden">
+        <div class="digital-dials">
+          <div class="dial-column">
+            <button class="dial-btn dial-up" data-dial="0">▲</button>
+            <span class="dial-val" id="dial-0">0</span>
+            <button class="dial-btn dial-down" data-dial="0">▼</button>
+          </div>
+          <div class="dial-column">
+            <button class="dial-btn dial-up" data-dial="1">▲</button>
+            <span class="dial-val" id="dial-1">0</span>
+            <button class="dial-btn dial-down" data-dial="1">▼</button>
+          </div>
+          <div class="dial-column">
+            <button class="dial-btn dial-up" data-dial="2">▲</button>
+            <span class="dial-val" id="dial-2">0</span>
+            <button class="dial-btn dial-down" data-dial="2">▼</button>
+          </div>
+          <div class="dial-column">
+            <button class="dial-btn dial-up" data-dial="3">▲</button>
+            <span class="dial-val" id="dial-3">0</span>
+            <button class="dial-btn dial-down" data-dial="3">▼</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Logic Gem Placement Slots -->
+      <div id="lock-input-logic" class="lock-input-section hidden">
+        <p class="logic-tip">將寶石拖曳或點選填入四個插槽：</p>
+        <div class="gem-slots-container">
+          <div class="gem-slot" data-slot="0" title="第一個插槽">
+            <span class="slot-label">Slot 1</span>
+            <div class="slot-gem-holder" id="slot-0-holder"></div>
+          </div>
+          <div class="gem-slot" data-slot="1" title="第二個插槽">
+            <span class="slot-label">Slot 2</span>
+            <div class="slot-gem-holder" id="slot-1-holder"></div>
+          </div>
+          <div class="gem-slot" data-slot="2" title="第三個插槽">
+            <span class="slot-label">Slot 3</span>
+            <div class="slot-gem-holder" id="slot-2-holder"></div>
+          </div>
+          <div class="gem-slot" data-slot="3" title="第四個插槽">
+            <span class="slot-label">Slot 4</span>
+            <div class="slot-gem-holder" id="slot-3-holder"></div>
+          </div>
+        </div>
+        <div class="gem-selection-pool" id="gem-pool">
+          <!-- Gems available in inventory will be listed here to select -->
+        </div>
+        <button id="btn-reset-gems" class="btn-small btn-secondary">重設寶石擺放</button>
+      </div>
+
+      <!-- 4. Chemical Vials Slots -->
+      <div id="lock-input-chemical" class="lock-input-section hidden">
+        <p class="chem-tip">按照正確順序，將藥水倒入下方溶劑反應槽中：</p>
+        <div class="chemical-reaction-panel">
+          <div class="tube-slot" id="tube-slot-1">1st 瓶</div>
+          <div class="tube-slot" id="tube-slot-2">2nd 瓶</div>
+          <div class="tube-slot" id="tube-slot-3">3rd 瓶</div>
+        </div>
+        <div class="vial-selection-pool" id="vial-pool">
+          <!-- Vials from inventory will be listed here -->
+        </div>
+        <button id="btn-reset-chemicals" class="btn-small btn-secondary">清空試管</button>
+      </div>
+
+      <div class="lock-footer">
+        <button id="btn-submit-code" class="btn-primary">確認開鎖 ⚙️</button>
+        <p id="lock-error-msg" class="error-text hidden">密碼錯誤，機械發條發出沉悶的磨損聲！</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic hint Toast notification -->
+  <div id="toast-hint" class="toast hidden"></div>
+
+  <!-- Game Script Bootstrapper -->
+  <script type="module" src="game.js"></script>
+</body>
+</html>
